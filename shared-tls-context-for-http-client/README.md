@@ -94,6 +94,20 @@ end
 client = HTTP::Client.new(host: "example.com", tls: GLOBAL_TLS_CONTEXT)
 ```
 
+Or just do this anywhere in your code and that will make any HTTP::Client
+with any method to the a shared TLS context.
+
+```crystal
+GLOBAL_TLS_CONTEXT = OpenSSL::SSL::Context::Client.new
+
+class HTTP::Client
+  def self.exec(method : String, url : String | URI, headers : HTTP::Headers? = nil, body : BodyType = nil, tls : TLSContext = nil) : Response
+    tls ||= GLOBAL_TLS_CONTEXT if url.to_s.starts_with?("https://")
+    previous_def(method, url, headers, body, tls)
+  end
+end
+```
+
 ---
 
 Enjoy, don't waste CPU time on useless new TLS contexts.
