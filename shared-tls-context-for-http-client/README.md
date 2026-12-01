@@ -35,6 +35,22 @@ as they also create a new `HTTP::Client`):
 
 Reference: <https://github.com/crystal-lang/crystal/blob/1447d239f/src/http/client.cr#L138-L145>
 
+## Benchmark
+
+Numbers speak by themselves, I'm not going to explain this shit.
+
+```bash
+user@pc ~/D/g/c/shared-tls-context-for-http-client (master)> ./main
+    Shared TLS Context 523.65  (  1.91ms) (± 2.93%)  262kB/op        fastest
+Non shared TLS Context  77.14  ( 12.96ms) (± 8.47%)  262kB/op   6.79× slower
+```
+
+```bash
+user@pc ~/D/g/c/shared-tls-context-for-http-client (master)> ./external-domain
+    Shared TLS Context 209.01  (  4.78ms) (± 6.98%)  133kB/op        fastest
+Non shared TLS Context  60.30  ( 16.58ms) (± 7.07%)  133kB/op   3.47× slower
+```
+
 ## Solution
 
 Just use a shared TLS context xd:
