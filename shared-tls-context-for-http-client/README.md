@@ -1,0 +1,83 @@
+# The importance of using a shared TLS context for HTTP::Client in Crystal
+
+Crystal creates a new TLS context each time a new `HTTP::Client` is created,
+consuming a lot of CPU just to create a new TLS context again and again on new
+clients
+
+This is what Crystal does when you create a new `HTTP::Client` (which also includes
+standalone `HTTP::Client.get()` method calls and so on,
+as they also create a new `HTTP::Client`):
+
+```crystal
+  def initialize(@host : String, port = nil, tls : TLSContext = nil)
+    check_host_only(@host)
+
+    {% if flag?(:without_openssl) %}
+      if tls
+        raise "HTTP::Client TLS is disabled because `-D without_openssl` was passed at compile time"
+      end
+      @tls = nil
+    {% else %}
+      @tls = case tls
+             when true # <-- here! It's creating a new Context on each
+                       # new client that is created for HTTPS requests.
+               OpenSSL::SSL::Context::Client.new
+             when OpenSSL::SSL::Context::Client
+               tls
+             when false, nil
+               nil
+             end
+    {% end %}
+
+    @port = (port || (@tls ? 443 : 80)).to_i
+  end
+```
+
+Reference: <https://github.com/crystal-lang/crystal/blob/1447d239f/src/http/client.cr#L138-L145>
+
+## Solution
+
+Just use a shared TLS context xd:
+
+```crystal
+tls = OpenSSL::SSL::Context::Server.new
+client = HTTP::Client.new(host: "example.com", tls: client_tls)
+```
+
+Or if you have a lot of `HTTP::Client` all over your codebase,
+you can use a constant that can be accessed from anywhere, is
+thread safe so not need to worry about races.
+
+```crystal
+GLOBAL_TLS_CONTEXT = OpenSSL::SSL::Context::Server.new
+
+client = HTTP::Client.new(host: "example.com", tls: GLOBAL_TLS_CONTEXT)
+
+module XDLOL
+  extend self
+
+  def some_func_xd()
+    client = HTTP::Client.new(host: "exampleXDLOL.com", tls: GLOBAL_TLS_CONTEXT)
+  end
+end
+```
+
+Or just do this so you don't repeat the change it all across the
+codebase xd:
+
+```crystal
+GLOBAL_TLS_CONTEXT = OpenSSL::SSL::Context::Server.new
+
+class HTTP::Client
+  # This will only work for `.new()` calls tho.
+  def new(@host : String, port = nil, tls : TLSContext = GLOBAL_TLS_CONTEXT)
+    previous_def(@host, port, tls)
+  end
+end
+
+client = HTTP::Client.new(host: "example.com", tls: GLOBAL_TLS_CONTEXT)
+```
+
+---
+
+Enjoy, don't waste CPU time on useless new TLS contexts.
