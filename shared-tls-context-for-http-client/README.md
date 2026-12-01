@@ -56,7 +56,7 @@ Non shared TLS Context  60.30  ( 16.58ms) (± 7.07%)  133kB/op   3.47× slower
 Just use a shared TLS context xd:
 
 ```crystal
-tls = OpenSSL::SSL::Context::Server.new
+tls = OpenSSL::SSL::Context::Client.new
 client = HTTP::Client.new(host: "example.com", tls: client_tls)
 ```
 
@@ -65,7 +65,7 @@ you can use a constant that can be accessed from anywhere, is
 thread safe so not need to worry about races.
 
 ```crystal
-GLOBAL_TLS_CONTEXT = OpenSSL::SSL::Context::Server.new
+GLOBAL_TLS_CONTEXT = OpenSSL::SSL::Context::Client.new
 
 client = HTTP::Client.new(host: "example.com", tls: GLOBAL_TLS_CONTEXT)
 
@@ -82,7 +82,7 @@ Or just do this so you don't repeat the change it all across the
 codebase xd:
 
 ```crystal
-GLOBAL_TLS_CONTEXT = OpenSSL::SSL::Context::Server.new
+GLOBAL_TLS_CONTEXT = OpenSSL::SSL::Context::Client.new
 
 class HTTP::Client
   # This will only work for `.new()` calls tho.
